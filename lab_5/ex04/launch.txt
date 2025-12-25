@@ -1,0 +1,5 @@
+1) ros2 pkg create --build-type ament_python md05ex04
+2) colcon build --packages-select md05ex04
+3) . install/setup.bash
+4) ros2 launch md05ex04 circle_movement.launch.py -- запуск rviz + gazebo
+5) ros2 run tf2_tools view_frames -- прослушивание фреймов

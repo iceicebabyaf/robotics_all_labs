@@ -1,0 +1,157 @@
+<?xml version="1.0"?>
+<robot name="spiral_bot" xmlns:xacro="http://ros.org/wiki/xacro">
+  <!-- Константы -->
+  <xacro:property name="base_height" value="0.15"/>
+  <xacro:property name="hex_radius" value="0.3"/> <!-- радиус описанной окружности шестиугольника -->
+  <xacro:property name="wheel_radius" value="0.10"/>
+  <xacro:property name="wheel_width" value="0.04"/>
+  <xacro:property name="wheel_ygap" value="0.03"/>
+  <xacro:property name="wheel_zoff" value="0.05"/>
+  <xacro:property name="tentacle_length" value="0.5"/>
+  <xacro:property name="tentacle_radius" value="0.03"/>
+
+  <!-- Макросы инерции (упрощённые) -->
+  <xacro:macro name="cylinder_inertia" params="m r h">
+    <inertial>
+      <mass value="${m}"/>
+      <inertia ixx="${(m/12)*(3*r*r + h*h)}" ixy="0" ixz="0"
+               iyy="${(m/12)*(3*r*r + h*h)}" iyz="0" izz="${(m/2)*r*r}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- Шестиугольный корпус -->
+  <link name="base_link">
+    <visual>
+      <geometry>
+        <cylinder radius="${hex_radius}" length="${base_height}"/>
+      </geometry>
+      <material name="Orange">
+        <color rgba="1.0 0.5 0.0 1.0"/>
+      </material>
+    </visual>
+    <collision>
+      <geometry>
+        <cylinder radius="${hex_radius}" length="${base_height}"/>
+      </geometry>
+    </collision>
+    <inertial><mass value="20"/><inertia ixx="1" iyy="1" izz="1" ixy="0" ixz="0" iyz="0"/></inertial>
+  </link>
+
+  <!-- Base footprint -->
+  <link name="base_footprint"/>
+  <joint name="base_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="base_footprint"/>
+    <origin xyz="0 0 ${-(wheel_radius + wheel_zoff)}"/>
+  </joint>
+
+  <!-- Колёса (исправленный макрос) -->
+  <xacro:macro name="wheel" params="prefix y_reflect">
+    <link name="${prefix}_link">
+      <visual>
+        <origin rpy="${pi/2} 0 0" xyz="0 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+        <material name="Black">
+          <color rgba="0.2 0.2 0.2 1.0"/>
+        </material>
+      </visual>
+      <collision>
+        <origin rpy="${pi/2} 0 0" xyz="0 0 0"/>
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}"/>
+        </geometry>
+      </collision>
+      <xacro:cylinder_inertia m="0.5" r="${wheel_radius}" h="${wheel_width}"/>
+    </link>
+    <joint name="${prefix}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${prefix}_link"/>
+      <!-- Правильный origin: один xyz с тремя значениями -->
+      <origin xyz="0 ${y_reflect * (hex_radius * cos(30 * pi / 180) + wheel_ygap)} ${-wheel_zoff}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:wheel prefix="left_wheel" y_reflect="1"/>
+  <xacro:wheel prefix="right_wheel" y_reflect="-1"/>
+
+  <!-- Передний ролик -->
+  <link name="front_caster">
+    <visual>
+      <geometry><sphere radius="0.08"/></geometry>
+      <material name="Orange"><color rgba="1.0 0.5 0.0 1.0"/></material>
+    </visual>
+    <collision><geometry><sphere radius="0.08"/></geometry></collision>
+  </link>
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="front_caster"/>
+    <origin xyz="${hex_radius * 0.8} 0 ${-base_height/2}"/>
+  </joint>
+
+  <!-- 6 щупалец — исправленный макрос с предварительным вычислением -->
+  <xacro:macro name="tentacle" params="angle_deg">
+    <!-- Предварительно вычисляем угол в радианах и координаты -->
+    <xacro:property name="angle_rad" value="${angle_deg * pi / 180}"/>
+    <xacro:property name="tentacle_x" value="${hex_radius * cos(angle_rad)}"/>
+    <xacro:property name="tentacle_y" value="${hex_radius * sin(angle_rad)}"/>
+    <xacro:property name="tentacle_yaw" value="${angle_rad}"/>
+
+    <link name="tentacle_${angle_deg}">
+      <visual>
+        <origin xyz="${tentacle_x} ${tentacle_y} 0" rpy="0 ${pi/2} ${tentacle_yaw}"/>
+        <geometry>
+          <cylinder radius="${tentacle_radius}" length="${tentacle_length}"/>
+        </geometry>
+        <material name="Purple">
+          <color rgba="0.5 0.0 1.0 1.0"/>
+        </material>
+      </visual>
+      <collision>
+        <origin xyz="${tentacle_x} ${tentacle_y} 0" rpy="0 ${pi/2} ${tentacle_yaw}"/>
+        <geometry>
+          <cylinder radius="${tentacle_radius}" length="${tentacle_length}"/>
+        </geometry>
+      </collision>
+      <xacro:cylinder_inertia m="0.1" r="${tentacle_radius}" h="${tentacle_length}"/>
+    </link>
+    <joint name="tentacle_${angle_deg}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="tentacle_${angle_deg}"/>
+      <origin xyz="${tentacle_x} ${tentacle_y} 0" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Вызовы щупалец -->
+  <xacro:tentacle angle_deg="0"/>
+  <xacro:tentacle angle_deg="60"/>
+  <xacro:tentacle angle_deg="120"/>
+  <xacro:tentacle angle_deg="180"/>
+  <xacro:tentacle angle_deg="240"/>
+  <xacro:tentacle angle_deg="300"/>
+  
+  <!-- Gazebo плагины -->
+  <gazebo>
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>${2 * (hex_radius * cos(30 * pi/180) + wheel_ygap)}</wheel_separation>
+      <wheel_radius>${wheel_radius}</wheel_radius>
+      <topic>cmd_vel</topic>
+    </plugin>
+
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>joint_states</topic>
+      <joint_name>left_wheel_joint</joint_name>
+      <joint_name>right_wheel_joint</joint_name>
+    </plugin>
+  </gazebo>
+
+  <!-- Трение -->
+  <gazebo reference="left_wheel_link"><mu1>1.0</mu1><mu2>1.0</mu2></gazebo>
+  <gazebo reference="right_wheel_link"><mu1>1.0</mu1><mu2>1.0</mu2></gazebo>
+  <gazebo reference="front_caster"><mu1>0.001</mu1><mu2>0.001</mu2></gazebo>
+
+</robot>

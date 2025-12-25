@@ -1,0 +1,11 @@
+digraph G {
+"differential_robot/odom" -> "differential_robot/base_link"[label=" Broadcaster: default_authority\nAverage rate: 29.566\nBuffer length: 6.494\nMost recent transform: 1497.818\nOldest transform: 1491.324\n"];
+"differential_robot/base_link" -> "differential_robot/base_footprint"[label=" Broadcaster: default_authority\nAverage rate: 10000.0\nBuffer length: 0.0\nMost recent transform: 0.0\nOldest transform: 0.0\n"];
+"differential_robot/base_link" -> "differential_robot/front_caster"[label=" Broadcaster: default_authority\nAverage rate: 10000.0\nBuffer length: 0.0\nMost recent transform: 0.0\nOldest transform: 0.0\n"];
+"differential_robot/base_link" -> "differential_robot/drivewhl_l_link"[label=" Broadcaster: default_authority\nAverage rate: 20.155\nBuffer length: 6.45\nMost recent transform: 1497.782\nOldest transform: 1491.332\n"];
+"differential_robot/base_link" -> "differential_robot/drivewhl_r_link"[label=" Broadcaster: default_authority\nAverage rate: 20.155\nBuffer length: 6.45\nMost recent transform: 1497.782\nOldest transform: 1491.332\n"];
+edge [style=invis];
+ subgraph cluster_legend { style=bold; color=black; label ="view_frames Result";
+"Recorded at time: 1765703868.3050778"[ shape=plaintext ] ;
+}->"differential_robot/odom";
+}
